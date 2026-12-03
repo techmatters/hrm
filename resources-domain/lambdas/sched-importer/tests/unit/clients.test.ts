@@ -76,9 +76,12 @@ test('NAMI returns a success Result with deleted and active records', async () =
     }),
   );
   const result = await createNamiClient(config)('', '', 1);
-  expect(mockFetch.mock.calls[0][1].headers).toBeUndefined();
+  expect(mockFetch.mock.calls[0][1].headers).toEqual({
+    'User-Agent': 'Nami-Aselo Resources Integration Client',
+  });
   expect(mockFetch.mock.calls[1][1].headers).toEqual({
     Authorization: `Basic ${Buffer.from('user:password with spaces').toString('base64')}`,
+    'User-Agent': 'Nami-Aselo Resources Integration Client',
   });
   expect(isOk(result)).toBe(true);
   expect(result.unwrap()).toEqual({

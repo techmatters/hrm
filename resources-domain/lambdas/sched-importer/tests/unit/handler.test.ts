@@ -542,7 +542,11 @@ describe('full imports', () => {
       expect(termsUrl.toString()).toBe(
         'https://external-url/wp-json/wp/v2/aselo?all=true',
       );
-      expect(termsOptions).toEqual({ method: 'GET', signal: expect.any(AbortSignal) });
+      expect(termsOptions).toEqual({
+        method: 'GET',
+        headers: { 'User-Agent': 'Nami-Aselo Resources Integration Client' },
+        signal: expect.any(AbortSignal),
+      });
       const [resourcesUrl, resourcesOptions] = mockFetch.mock.calls[index + 1];
       expect(resourcesUrl.pathname).toBe('/wp-json/nami-resource-finder/v1/resources');
       expect(resourcesUrl.searchParams.get('aselo')).toBe('crisis-support,housing');
@@ -553,6 +557,7 @@ describe('full imports', () => {
           Authorization: `Basic ${Buffer.from('nami-user:nami-password').toString(
             'base64',
           )}`,
+          'User-Agent': 'Nami-Aselo Resources Integration Client',
         },
         signal: expect.any(AbortSignal),
       });

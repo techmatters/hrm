@@ -19,6 +19,8 @@ import path from 'path';
 import type { Config } from '../config';
 import { httpError, NativeResource, PullUpdates, withClientErrors } from './shared';
 
+const CUSTOM_USER_AGENT = 'Nami-Aselo Resources Integration Client';
+
 export const createNamiClient = (config: Config): PullUpdates =>
   withClientErrors(async () => {
     if (config.importApiBaseUrl.protocol !== 'https:') {
@@ -35,6 +37,9 @@ export const createNamiClient = (config: Config): PullUpdates =>
     const termsResponse = await fetch(termsUrl, {
       method: 'GET',
       signal: AbortSignal.timeout(15 * 60 * 1000),
+      headers: {
+        'User-Agent': CUSTOM_USER_AGENT,
+      },
     });
     if (!termsResponse.ok) return httpError(termsResponse);
     const terms = await termsResponse.json();
@@ -67,6 +72,7 @@ export const createNamiClient = (config: Config): PullUpdates =>
           `${config.importApiUsername}:${config.importApiPassword}`,
           'utf8',
         ).toString('base64')}`,
+        'User-Agent': CUSTOM_USER_AGENT,
       },
       signal: AbortSignal.timeout(15 * 60 * 1000),
     });
