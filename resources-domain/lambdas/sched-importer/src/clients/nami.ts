@@ -67,6 +67,7 @@ export const createNamiClient = (config: Config): PullUpdates =>
           `${config.importApiUsername}:${config.importApiPassword}`,
           'utf8',
         ).toString('base64')}`,
+        'User-Agent': 'Nami-Aselo Resources Integration Client',
       },
       signal: AbortSignal.timeout(15 * 60 * 1000),
     });
