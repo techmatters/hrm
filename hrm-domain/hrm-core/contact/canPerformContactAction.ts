@@ -22,6 +22,7 @@ import { isTwilioTaskTransferTarget } from '@tech-matters/twilio-client';
 import createError from 'http-errors';
 import { getCase } from '../case/caseService';
 import type { ActionsForTK } from '../permissions/actions';
+import { isOriginalTwilioTaskTransferTarget } from '@tech-matters/twilio-client/src/isTwilioTaskTransferTarget';
 
 const permitIfAdditionalValidationPasses = async (
   req: any,
@@ -115,12 +116,19 @@ const canPerformActionOnContact = (
           const twilioClient = await getClient({
             accountSid,
           });
-          const isTransferTarget = await isTwilioTaskTransferTarget(
-            twilioClient,
-            body?.taskId,
-            contactObj.taskId,
-            user.workerSid,
-          );
+          const isTransferTarget =
+            (await action) === actionsMaps.contact.EDIT_CONTACT
+              ? isTwilioTaskTransferTarget(
+                  twilioClient,
+                  body?.taskId,
+                  contactObj.taskId,
+                  user.workerSid,
+                )
+              : isOriginalTwilioTaskTransferTarget(
+                  twilioClient,
+                  contactObj.taskId,
+                  user.workerSid,
+                );
           if (isTransferTarget) {
             console.debug(
               `[Permission - PENDING] User ${user.workerSid} is permitted to perform ${actionToCheck} on contact ${hrmAccountId}/${contactId} because they are the target of a transfer but additional rules need to be checked`,

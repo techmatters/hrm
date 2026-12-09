@@ -24,7 +24,7 @@ export const isTwilioTaskTransferTarget = async (
   workerSid: string,
 ) => {
   // Search each workspace for the task - we could pass the workspace into HRM, but twilio sids are globally unique anyway
-  const workspaces = await twilioClient.taskrouter.workspaces.list();
+  const workspaces = await twilioClient.taskrouter.v1.workspaces.list();
   let task: TaskInstance | undefined = undefined;
   for (const workspace of workspaces) {
     try {
@@ -45,6 +45,41 @@ export const isTwilioTaskTransferTarget = async (
   // Check that the task ID currently in the DB matches the original task ID
   const taskAttributes = JSON.parse(task.attributes ?? '{}');
   if (taskAttributes.transferMeta?.originalTask !== originalTaskSid) {
+    return false;
+  }
+
+  // Check that the worker attempting the edit is currently reserved on the task
+  const reservations = await task.reservations().list();
+  return Boolean(reservations.find(r => r.workerSid === workerSid));
+};
+
+// Version for use validating GET requests
+export const isOriginalTwilioTaskTransferTarget = async (
+  twilioClient: Twilio,
+  originalTaskSid: string,
+  workerSid: string,
+) => {
+  const workspaces = await twilioClient.taskrouter.v1.workspaces.list();
+  let task: TaskInstance | undefined = undefined;
+  for (const workspace of workspaces) {
+    try {
+      task = await workspace.tasks().get(originalTaskSid).fetch();
+    } catch (e) {
+      // Task not found in this workspace
+      console.log(`Task ${originalTaskSid} not found in workspace ${workspace.sid}`);
+    }
+    if (task) {
+      break;
+    }
+  }
+  if (!task) {
+    console.warn(`Task ${originalTaskSid} not found in any workspace`);
+    return false;
+  }
+
+  // Check that the task ID currently in the DB matches the original task ID
+  const taskAttributes = JSON.parse(task.attributes ?? '{}');
+  if (taskAttributes.targetSid !== workerSid) {
     return false;
   }
 
