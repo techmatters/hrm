@@ -46,10 +46,10 @@ const canPerformActionOnContact = (
   action: ActionsForTK<'contact'>,
   additionalValidation: (contact: Contact, req: any) => Promise<boolean> = () =>
     Promise.resolve(true),
-) =>
-  asyncHandler(async (req, res, next) => {
+) => {
+  return asyncHandler(async (req, res, next) => {
     if (!req.isPermitted()) {
-      const { hrmAccountId, user, can, body, query } = req;
+      const { hrmAccountId, user, can, body } = req;
       const { contactId } = req.params;
 
       try {
@@ -59,80 +59,89 @@ const canPerformActionOnContact = (
           throw new Error('contact not found');
         }
         req.permissionCheckContact = contactObj;
-        if (contactObj.finalizedAt || action !== actionsMaps.contact.EDIT_CONTACT) {
-          if (can(user, action, contactObj)) {
+
+        // If there is no finalized date, then the contact is a draft and can always be edited by the worker who created it or the one who owns it.
+        // Should we remove the hardcoded checks now we have the EDIT_INPROGRESS_CONTACT permission? Without these hardcoded allows, an incorrect permission config could break Aselo
+        // Offline contacts potentially need to be edited by a creator that won't own them.
+        // Transferred tasks need to be edited by an owner that didn't create them.
+        if (
+          !contactObj.finalizedAt &&
+          action === actionsMaps.contact.EDIT_CONTACT &&
+          (contactObj.createdBy === user.workerSid ||
+            contactObj.twilioWorkerId === user.workerSid)
+        ) {
+          console.debug(
+            `[Permission - PENDING] User ${user.workerSid} is permitted to edit in progress contact ${hrmAccountId}/${contactId} by hardcoded permissions but additional rules need to be checked`,
+          );
+          await permitIfAdditionalValidationPasses(
+            req,
+            contactObj,
+            additionalValidation,
+            action,
+          );
+          next();
+          return;
+        }
+
+        let actionToCheck = action;
+        if (!contactObj.finalizedAt && action === actionsMaps.contact.EDIT_CONTACT) {
+          actionToCheck = actionsMaps.contact.EDIT_INPROGRESS_CONTACT;
+        }
+
+        if (can(user, actionToCheck, contactObj)) {
+          console.debug(
+            `[Permission - PENDING] User ${user.workerSid} is permitted to perform ${actionToCheck} on contact ${hrmAccountId}/${contactId} because they passed the permission rules check but additional rules need to be checked`,
+          );
+          await permitIfAdditionalValidationPasses(
+            req,
+            contactObj,
+            additionalValidation,
+            action,
+          );
+          next();
+          return;
+        }
+
+        // EDIT_CONTACT and VIEW_CONTACT are permitted by the target of the contact until the task and owner are updated in the DB
+        if (
+          (
+            [
+              actionsMaps.contact.VIEW_CONTACT,
+              actionsMaps.contact.EDIT_CONTACT,
+            ] as ActionsForTK<'contact'>[]
+          ).includes(action)
+        ) {
+          const accountSid = user.accountSid;
+          const twilioClient = await getClient({
+            accountSid,
+          });
+          const isTransferTarget = await isTwilioTaskTransferTarget(
+            twilioClient,
+            body?.taskId,
+            contactObj.taskId,
+            user.workerSid,
+          );
+          if (isTransferTarget) {
+            console.debug(
+              `[Permission - PENDING] User ${user.workerSid} is permitted to perform ${actionToCheck} on contact ${hrmAccountId}/${contactId} because they are the target of a transfer but additional rules need to be checked`,
+            );
             await permitIfAdditionalValidationPasses(
               req,
               contactObj,
               additionalValidation,
               action,
             );
-          } else {
-            console.debug(
-              `[Permission - BLOCKED] User ${user.workerSid} is not permitted to perform ${action} on contact ${hrmAccountId}/${contactId} - rules failure`,
-            );
-            if (action === actionsMaps.contact.VIEW_CONTACT) {
-              // This is a dirty hack that relies on the catch block in the try/catch below to return a 404
-              throw new Error('contact not found');
-            } else {
-              req.block();
-            }
+            next();
+            return;
           }
+        }
+        console.debug(
+          `[Permission - BLOCKED] User ${req.user.workerSid} is not permitted to perform ${action} on contact ${contactObj.accountSid}/${contactObj.id} - failed all permission checks`,
+        );
+        if (action === actionsMaps.contact.VIEW_CONTACT) {
+          throw new Error('contact not found');
         } else {
-          // Cannot finalize an offline task with a placeholder taskId.
-          // A real task needs to have been created and it's sid assigned to the contact before it can be finalized (or whilst it is finalized)
-          if (
-            body?.taskId?.startsWith('offline-contact-task-') &&
-            query?.finalize === 'true'
-          ) {
-            console.debug(
-              `[Permission - BLOCKED] User ${user.workerSid} is not permitted to perform ${action} on contact ${hrmAccountId}/${contactId} - finalize offline task attempt`,
-            );
-            req.block();
-          }
-          // If there is no finalized date, then the contact is a draft and can only be edited by the worker who created it or the one who owns it, or those with EDIT_INPROGRESS_CONTACT permission.
-          // Should we remove the hardcoded checks now we have the permission? Without the hardcoded allows, an incorrect permission config could break Aselo
-          // Offline contacts potentially need to be edited by a creator that won't own them.
-          // Transferred tasks need to be edited by an owner that didn't create them.
-          if (
-            contactObj.createdBy === user.workerSid ||
-            contactObj.twilioWorkerId === user.workerSid ||
-            can(user, actionsMaps.contact.EDIT_INPROGRESS_CONTACT, contactObj)
-          ) {
-            await permitIfAdditionalValidationPasses(
-              req,
-              contactObj,
-              additionalValidation,
-              action,
-            );
-          } else {
-            // It the contact record doesn't show this user as the contact owner, but Twilio shows that they are having the associated task transferred to them, permit the edit
-            // Long term it's wrong for HRM to be verifying this itself - we should probably initiate updates for the contact record from the backend transfer logic rather than Flex in future.
-            // Then HRM just needs to validate the request is coming from a valid backend service with permission to make the edit.
-            const accountSid = user.accountSid;
-            const twilioClient = await getClient({
-              accountSid,
-            });
-            const isTransferTarget = await isTwilioTaskTransferTarget(
-              twilioClient,
-              body?.taskId,
-              contactObj.taskId,
-              user.workerSid,
-            );
-            if (isTransferTarget) {
-              await permitIfAdditionalValidationPasses(
-                req,
-                contactObj,
-                additionalValidation,
-                action,
-              );
-            } else {
-              console.debug(
-                `[Permission - BLOCKED] User ${user.workerSid} is not permitted to perform ${action} on contact ${hrmAccountId}/${contactId} - hardcoded draft contact edit rules failure`,
-              );
-              req.block();
-            }
-          }
+          req.block();
         }
       } catch (err) {
         if (err instanceof Error && err.message.toLowerCase().includes('not found')) {
@@ -143,10 +152,9 @@ const canPerformActionOnContact = (
         }
       }
     }
-
     next();
   });
-
+};
 const checkFinalizedContactEditsOnlyChangeForm = async (
   contact: Contact,
   { body }: any,

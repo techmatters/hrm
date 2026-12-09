@@ -34,6 +34,17 @@ import {
   canPerformViewContactAction,
 } from './canPerformContactAction';
 
+const convertErrorsToHttpStatuses = (err: Error) => {
+  if (
+    err.message.toLowerCase().includes('violates foreign key constraint') ||
+    err.message.toLowerCase().includes('contact not found')
+  ) {
+    return createError(404, err.message);
+  } else if (err.message.toLowerCase().includes('invalid operation')) {
+    return createError(400, err.message);
+  } else return err;
+};
+
 const newContactRouter = (isPublic: boolean) => {
   const contactsRouter = SafeRouter();
 
@@ -76,12 +87,7 @@ const newContactRouter = (isPublic: boolean) => {
           );
           res.json(deleteContact);
         } catch (err) {
-          if (
-            err.message.toLowerCase().includes('violates foreign key constraint') ||
-            err.message.toLowerCase().includes('contact not found')
-          ) {
-            throw createError(404);
-          } else throw err;
+          throw convertErrorsToHttpStatuses(err);
         }
       },
     );
@@ -162,12 +168,7 @@ const newContactRouter = (isPublic: boolean) => {
         );
         res.json(updatedContact);
       } catch (err) {
-        if (
-          err.message.toLowerCase().includes('violates foreign key constraint') ||
-          err.message.toLowerCase().includes('contact not found')
-        ) {
-          throw createError(404);
-        } else throw err;
+        throw convertErrorsToHttpStatuses(err);
       }
     },
   );
@@ -204,9 +205,7 @@ const newContactRouter = (isPublic: boolean) => {
         );
         res.json(contact);
       } catch (err) {
-        if (err.message.toLowerCase().includes('contact not found')) {
-          throw createError(404);
-        } else throw err;
+        throw convertErrorsToHttpStatuses(err);
       }
     },
   );
@@ -228,9 +227,7 @@ const newContactRouter = (isPublic: boolean) => {
       );
       res.json(contact);
     } catch (err) {
-      if (err.message.toLowerCase().includes('contact not found')) {
-        throw createError(404);
-      } else throw err;
+      throw convertErrorsToHttpStatuses(err);
     }
   });
 

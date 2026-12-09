@@ -395,6 +395,22 @@ export const patchContact = async (
   },
   skipSearchIndex = false,
 ): Promise<Contact> => {
+  // Cannot finalize an offline task with a placeholder taskId.
+  // A real task needs to have been created and it's sid assigned to the contact before it can be finalized (or whilst it is finalized)
+  if (
+    (restOfPatch?.taskId?.startsWith('offline-contact-task-') ||
+      (!restOfPatch?.taskId &&
+        permissionCheckContact?.taskId?.startsWith('offline-contact-task-'))) &&
+    finalize
+  ) {
+    console.debug(
+      `User ${user.workerSid} attempted finalize offline contact ${contactId} whilst it still has a placeholder task associated with it`,
+    );
+    throw new Error(
+      `Invalid operation: User ${user.workerSid} cannot finalize offline contact ${contactId} whilst it still has a placeholder task associated with it`,
+    );
+  }
+
   const patched = await (
     await getDbForAccount(accountSid)
   ).tx(async conn => {
