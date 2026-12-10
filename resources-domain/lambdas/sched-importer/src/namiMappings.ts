@@ -94,7 +94,7 @@ const NAMI_MAPPING_NODE: MappingNode = {
           ),
           translatableAttributeMapping(
             ({ captures: { termIndex } }) => {
-              return `subCategories/${termIndex}`;
+              return `subcategories/${termIndex}`;
             },
             {
               value: ({ currentValue }) => `${currentValue.slug}/${currentValue.slug}`,
