@@ -589,8 +589,14 @@ describe('full imports', () => {
             info: { text: '<p>Crisis support</p>' },
           },
           {
-            key: 'terms/aselo/399',
-            value: 'Crisis support',
+            key: 'categories/0',
+            value: 'crisis-support',
+            language: '',
+            info: { id: 399, name: 'Crisis support', slug: 'crisis-support' },
+          },
+          {
+            key: 'subCategories/0',
+            value: 'crisis-support/crisis-support',
             language: '',
             info: { id: 399, name: 'Crisis support', slug: 'crisis-support' },
           },

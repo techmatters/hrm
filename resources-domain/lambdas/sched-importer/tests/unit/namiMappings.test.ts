@@ -22,7 +22,6 @@ import { getIntegration } from '../../src/integrations';
 
 const term = { id: 399, name: 'Crisis support', slug: 'crisis-support' };
 const termFields = [
-  ['aselo', 'aselo'],
   ['language', 'language'],
   ['source', 'source'],
   ['topic', 'topic'],
@@ -42,7 +41,7 @@ const resource: NamiApiResource = {
   chat_link: 'https://example.org/chat',
   email: 'example@example.org',
   additional_info: 'Additional information',
-  aselo: [term],
+  aselo: [term, { id: 401, name: 'Housing', slug: 'housing' }],
   language: [term],
   source: [term],
   topic: [term, { id: 400, name: 'Another topic', slug: 'another-topic' }],
@@ -78,6 +77,20 @@ test('maps every documented resource field and preserves term metadata', () => {
         ['email', resource.email],
         ['additionalInfo', resource.additional_info],
       ].map(([key, value]) => ({ key, value, language: '', info: null })),
+      ...resource.aselo.flatMap((item, index) => [
+        {
+          key: `categories/${index}`,
+          value: item.slug,
+          language: '',
+          info: item,
+        },
+        {
+          key: `subCategories/${index}`,
+          value: `${item.slug}/${item.slug}`,
+          language: '',
+          info: item,
+        },
+      ]),
       ...termFields.flatMap(([field, termType]) =>
         resource[field].map(item => ({
           key: `terms/${termType}/${item.id}`,
