@@ -595,7 +595,7 @@ describe('full imports', () => {
             info: { id: 399, name: 'Crisis support', slug: 'crisis-support' },
           },
           {
-            key: 'subCategories/0',
+            key: 'subcategories/0',
             value: 'crisis-support/crisis-support',
             language: '',
             info: { id: 399, name: 'Crisis support', slug: 'crisis-support' },

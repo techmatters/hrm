@@ -85,7 +85,7 @@ test('maps every documented resource field and preserves term metadata', () => {
           info: item,
         },
         {
-          key: `subCategories/${index}`,
+          key: `subcategories/${index}`,
           value: `${item.slug}/${item.slug}`,
           language: '',
           info: item,
