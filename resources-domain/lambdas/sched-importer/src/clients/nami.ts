@@ -21,7 +21,12 @@ import { httpError, NativeResource, PullUpdates, withClientErrors } from './shar
 
 const CUSTOM_USER_AGENT = 'Nami-Aselo Resources Integration Client';
 
-export const createNamiClient = (config: Config): PullUpdates =>
+type NamiClientConfig = Pick<
+  Config,
+  'importApiBaseUrl' | 'importApiUsername' | 'importApiPassword'
+>;
+
+export const createNamiClient = (config: NamiClientConfig): PullUpdates =>
   withClientErrors(async () => {
     if (config.importApiBaseUrl.protocol !== 'https:') {
       return newErr({
