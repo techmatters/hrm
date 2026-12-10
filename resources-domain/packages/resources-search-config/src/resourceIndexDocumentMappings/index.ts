@@ -15,9 +15,10 @@
  */
 
 import type { ResourceIndexDocumentMappings } from './resourceIndexDocumentMappings';
+import { ResourcesSearchConfiguration } from '../searchConfiguration';
 import khpMappings from './khpMappings';
 import uschMappings from './uschMappings';
-import { ResourcesSearchConfiguration } from '../searchConfiguration';
+import usnmMappings from './usnmMappings';
 
 export * from './resourceIndexDocumentMappings';
 
@@ -33,6 +34,8 @@ export const getMappingsForAccount = (
       return khpMappings;
     }
     case 'AS':
+    case 'USNM':
+      return usnmMappings;
     case 'USCH':
       return uschMappings;
     default: {

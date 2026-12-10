@@ -79,7 +79,32 @@ const NAMI_MAPPING_NODE: MappingNode = {
   chat_link: attributeMapping('stringAttributes', 'chatLink'),
   email: attributeMapping('stringAttributes', 'email'),
   additional_info: translatableAttributeMapping('additionalInfo'),
-  aselo: termMapping('aselo'),
+  aselo: {
+    children: {
+      '{termIndex}': {
+        mappings: [
+          translatableAttributeMapping(
+            ({ captures: { termIndex } }) => {
+              return `categories/${termIndex}`;
+            },
+            {
+              value: ({ currentValue }) => currentValue.slug,
+              info: ({ currentValue }) => currentValue,
+            },
+          ),
+          translatableAttributeMapping(
+            ({ captures: { termIndex } }) => {
+              return `subcategories/${termIndex}`;
+            },
+            {
+              value: ({ currentValue }) => `${currentValue.slug}/${currentValue.slug}`,
+              info: ({ currentValue }) => currentValue,
+            },
+          ),
+        ],
+      },
+    },
+  },
   language: termMapping('language'),
   source: termMapping('source'),
   topic: termMapping('topic'),
