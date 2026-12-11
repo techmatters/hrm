@@ -36,12 +36,12 @@ const resourceIndexDocumentMappings: ResourceIndexDocumentMappings = {
     categories: {
       type: 'keyword',
       isArrayField: true,
-      attributeKeyPattern: /^categories\/.*$/,
+      attributeKeyPattern: /^categories(\/.*)?$/,
     },
     subcategories: {
       type: 'keyword',
       isArrayField: true,
-      attributeKeyPattern: /^subcategories\/.*$/,
+      attributeKeyPattern: /^subcategories(\/.*)?$/,
     },
   },
   languageFields: {

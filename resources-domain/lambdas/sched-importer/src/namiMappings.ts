@@ -83,24 +83,14 @@ const NAMI_MAPPING_NODE: MappingNode = {
     children: {
       '{termIndex}': {
         mappings: [
-          translatableAttributeMapping(
-            ({ captures: { termIndex } }) => {
-              return `categories/${termIndex}`;
-            },
-            {
-              value: ({ currentValue }) => currentValue.slug,
-              info: ({ currentValue }) => currentValue,
-            },
-          ),
-          translatableAttributeMapping(
-            ({ captures: { termIndex } }) => {
-              return `subcategories/${termIndex}`;
-            },
-            {
-              value: ({ currentValue }) => `${currentValue.slug}/${currentValue.slug}`,
-              info: ({ currentValue }) => currentValue,
-            },
-          ),
+          translatableAttributeMapping('categories', {
+            value: ({ currentValue }) => currentValue.slug,
+            info: ({ currentValue }) => currentValue,
+          }),
+          translatableAttributeMapping('subcategories', {
+            value: ({ currentValue }) => `${currentValue.slug}/${currentValue.slug}`,
+            info: ({ currentValue }) => currentValue,
+          }),
         ],
       },
     },
