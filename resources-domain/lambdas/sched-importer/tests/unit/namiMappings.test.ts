@@ -77,15 +77,15 @@ test('maps every documented resource field and preserves term metadata', () => {
         ['email', resource.email],
         ['additionalInfo', resource.additional_info],
       ].map(([key, value]) => ({ key, value, language: '', info: null })),
-      ...resource.aselo.flatMap((item, index) => [
+      ...resource.aselo.flatMap(item => [
         {
-          key: `categories/${index}`,
+          key: 'categories',
           value: item.slug,
           language: '',
           info: item,
         },
         {
-          key: `subcategories/${index}`,
+          key: 'subcategories',
           value: `${item.slug}/${item.slug}`,
           language: '',
           info: item,
