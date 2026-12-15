@@ -220,6 +220,16 @@ export const cleanupConversations = async (): Promise<void> => {
   await loadParametersByName(
     accountSids.map(accountSid => getTranscriptRetentionDaysSsmPath({ accountSid })),
   );
+  // Read from the cache straight away, as missing parameters are only cached for a few minutes
+  // and the cleanup passes of earlier accounts can take longer than that
+  const retentionDaysByAccount = new Map(
+    await Promise.all(
+      accountSids.map(
+        async accountSid =>
+          [accountSid, await getCleanupRetentionDays(accountSid)] as const,
+      ),
+    ),
+  );
 
   console.info(`Cleaning up contact jobs for accounts:`, accountSids);
 
@@ -239,7 +249,7 @@ export const cleanupConversations = async (): Promise<void> => {
     );
     console.info(`Removing expired conversations for account:`, accountSid);
     // Retention is configured in days (transcript_retention_days), so convert to hours
-    const retentionDays = await getCleanupRetentionDays(accountSid);
+    const retentionDays = retentionDaysByAccount.get(accountSid)!;
     await removeOldConversations(accountSid, retentionDays * 24);
   }
 };
