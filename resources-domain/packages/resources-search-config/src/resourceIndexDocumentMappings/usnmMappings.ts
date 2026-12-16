@@ -53,11 +53,11 @@ const resourceIndexDocumentMappings: ResourceIndexDocumentMappings = {
 };
 
 const filterMappings: ResourcesSearchConfiguration['filterMappings'] = {
-  categories: {
+  category: {
     type: 'term',
     targetField: 'categories',
   },
-  subcategories: {
+  subcategory: {
     type: 'term',
     targetField: 'subcategories',
   },
