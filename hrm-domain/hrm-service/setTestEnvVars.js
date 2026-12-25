@@ -37,6 +37,7 @@ process.env.PERMISSIONS_CONFIG_LOCAL_OVERRIDE = JSON.stringify({
   ACusch: 'usch',
   ACuscr: 'uscr',
   ACusnc: 'usnc',
+  ACusnj: 'usnj',
   ACusnm: 'usnm',
   ACusvc: 'usvc',
   ACza: 'za',
