@@ -172,13 +172,24 @@ export const getContactById = async (
   );
   const contact = await getById(accountSid, parseInt(contactId));
 
-  return contact
+  console.debug(
+    `${accountSid}: Contact read by ${user.workerSid}, id: ${contactId}, ${
+      contact ? 'found' : 'NOT FOUND'
+    }`,
+  );
+  const ret = contact
     ? bindApplyTransformations(
         can,
         user,
         permissionRules,
       )(contactRecordToContact(contact))
     : undefined;
+  console.debug(
+    `${accountSid}: Contact requested by ${user.workerSid}, id: ${contactId}, ${
+      ret ? 'returned' : 'NOT RETURNED'
+    }`,
+  );
+  return ret;
 };
 
 export const getContactByTaskId = async (
